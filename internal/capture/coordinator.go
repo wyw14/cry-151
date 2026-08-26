@@ -99,15 +99,26 @@ func (w *Writer) rotateLocked(at time.Time) error {
 }
 
 func (w *Writer) flushAndSealLocked(at time.Time) error {
+	// Flush buffered frames to the active file before closing it and renaming
+	// it into its sealed segment path. Closing or renaming first strands the
+	// tail frames still held in the bufio.Writer: the sealed file ends up
+	// shorter than the in-memory index (w.first/w.last/w.written) claims, so
+	// the catalog points at the next segment while the trailing records stay
+	// in the old segment's buffer, surfacing as a segment offset mismatch on
+	// recovery read-back. Flush -> sync -> close -> rename keeps the durable
+	// bytes and the recorded index in agreement.
+	if err := w.buffer.Flush(); err != nil {
+		return err
+	}
+	if err := w.file.Sync(); err != nil {
+		return err
+	}
 	if err := w.file.Close(); err != nil {
 		return err
 	}
 	active := filepath.Join(w.directory, "capture.active")
 	sealed := filepath.Join(w.directory, fmt.Sprintf("capture-%04d.ndjson", w.segment))
 	if err := os.Rename(active, sealed); err != nil {
-		return err
-	}
-	if err := w.buffer.Flush(); err != nil {
 		return err
 	}
 	if w.written > 0 {
