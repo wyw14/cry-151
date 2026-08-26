@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThrustCell Incidents</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body data-endpoint="/api/incidents">
+  <header><strong>ThrustCell</strong><nav><a href="operations.html">Operations</a><a href="equipment.html">Equipment</a><a href="interlocks.html">Interlocks</a><a aria-current="page" href="incidents.html">Incidents</a></nav></header>
+  <main>
+    <div class="titlebar"><div><h1>Incident timeline</h1><p class="subtitle">Emergency actions and unresolved test-cell conditions</p></div><button id="refresh" type="button">Refresh</button></div>
+    <div id="status" class="status"></div>
+    <section id="records" class="grid"></section>
+  </main>
+  <script src="common.js"></script>
+</body>
+</html>
