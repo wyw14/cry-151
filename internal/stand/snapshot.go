@@ -19,12 +19,21 @@ type Snapshot struct {
 func (r *Registry) Snapshot(at time.Time) Snapshot {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
+	// Copy the view under the lock so the returned snapshot is independent of
+	// later Heartbeat/Register writes. Handing out the live map by reference
+	// caused "concurrent map read and map write" when a reader (e.g. an
+	// interlock permit during run start) iterated the snapshot while a
+	// heartbeat updated the registry.
+	devices := make(map[string]model.Equipment, len(r.view))
+	for id, device := range r.view {
+		devices[id] = device.Clone()
+	}
 	return Snapshot{
 		guard:      &sync.RWMutex{},
 		StandID:    r.standID,
 		Version:    r.version,
 		CapturedAt: at.UTC(),
-		Devices:    r.view,
+		Devices:    devices,
 	}
 }
 
