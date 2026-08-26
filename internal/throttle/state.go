@@ -57,6 +57,11 @@ func (m *Mailbox) SubmitAbort(command Command) {
 	defer m.mu.Unlock()
 	command.Kind = CommandAbort
 	command.Percent = 0
+	// Latch the operation so any setpoint submitted after the abort (e.g. a
+	// late 62% command from the ramp runner) is rejected instead of
+	// overwriting the queued fuel-cutoff. Without this, SubmitSetpoint's
+	// ErrAbortLatched guard is dead and the abort is dropped on the floor.
+	m.latched[command.OperationID] = command.Generation
 	m.latest[command.OperationID] = command
 	m.notify()
 }
