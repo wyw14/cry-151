@@ -1,0 +1,9 @@
+.git
+.claude
+.verification-cache
+var
+tmp
+*.log
+evidence
+runner
+workspaces
